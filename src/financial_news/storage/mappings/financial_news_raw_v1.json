@@ -1,0 +1,16 @@
+{
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "article_id": { "type": "keyword" },
+      "source": {
+        "properties": {
+          "name": { "type": "keyword" },
+          "feed_url": { "type": "keyword" }
+        }
+      },
+      "ingested_at": { "type": "date" },
+      "payload": { "type": "object", "enabled": false }
+    }
+  }
+}

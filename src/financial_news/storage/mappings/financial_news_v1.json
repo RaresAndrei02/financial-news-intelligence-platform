@@ -1,0 +1,38 @@
+{
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "article_id": { "type": "keyword" },
+      "title": {
+        "type": "text",
+        "fields": {
+          "keyword": { "type": "keyword", "ignore_above": 512 }
+        }
+      },
+      "description": { "type": "text" },
+      "content": { "type": "text" },
+      "url": { "type": "keyword" },
+      "source": {
+        "properties": {
+          "name": { "type": "keyword" },
+          "category": { "type": "keyword" }
+        }
+      },
+      "published_at": { "type": "date" },
+      "ingested_at": { "type": "date" },
+      "processed_at": { "type": "date" },
+      "language": { "type": "keyword" },
+      "entities": {
+        "properties": {
+          "companies": { "type": "keyword" },
+          "organizations": { "type": "keyword" },
+          "people": { "type": "keyword" },
+          "locations": { "type": "keyword" }
+        }
+      },
+      "keywords": { "type": "keyword" },
+      "category": { "type": "keyword" },
+      "processing_status": { "type": "keyword" }
+    }
+  }
+}
