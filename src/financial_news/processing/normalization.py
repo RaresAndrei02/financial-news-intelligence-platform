@@ -11,22 +11,6 @@ logger = logging.getLogger(__name__)
 PROCESSING_STATUS_NORMALIZED = "normalized"
 
 
-def normalize_article(news: dict) -> dict:
-    """Strip surrounding whitespace from title and link; keep pub_date as-is."""
-    return {
-        "title": news["title"].strip(),
-        "link": news["link"].strip(),
-        "pub_date": news["pub_date"],
-    }
-
-
-def normalize_articles(news_list: list[dict]) -> list[dict]:
-    """Normalize a list of extracted articles."""
-    normalized = [normalize_article(news) for news in news_list]
-    logger.info("Normalized %d articles", len(normalized))
-    return normalized
-
-
 def utc_now_iso() -> str:
     """Current time as ISO 8601 UTC, e.g. '2026-11-29T10:15:00Z'."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
