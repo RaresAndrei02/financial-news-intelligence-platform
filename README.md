@@ -12,14 +12,14 @@ The project is under active development and is built incrementally, one validate
 |---|---|---|
 | 0 | Local infrastructure (Airflow, Elasticsearch, Docker Compose) and first end-to-end pipeline | ✅ Done |
 | 1 | Pipeline refactored into a reusable Python package (`src/financial_news`) | ✅ Done |
-| 2 | Separate Elasticsearch indexes for raw and processed data, explicit mappings | ⏳ Next |
-| 3 | Multiple sources configured in `config/sources.yaml` | Planned |
+| 2 | Separate Elasticsearch indexes for raw and processed data, explicit mappings | ✅ Done |
+| 3 | Multiple sources configured in `config/sources.yaml` | ⏳ Next |
 | 4 | Validation, normalization and NLP enrichment (Pandas, spaCy) | Planned |
 | 5 | REST API (FastAPI) | Planned |
 | 6 | Web interface (React + TypeScript): dashboard, news explorer, companies, map | Planned |
 | 7 | Pipeline monitoring page and end-to-end integration | Planned |
 
-**Currently working:** an Airflow DAG pulls the latest 5 articles from the BBC Business RSS feed, cleans the title and link, and indexes the articles in Elasticsearch. Each document ID is the SHA-256 hash of the article URL, so running the DAG again updates existing articles instead of duplicating them.
+**Currently working:** an Airflow DAG pulls the latest 5 articles from the BBC Business RSS feed. It stores each article exactly as published in a raw index, then converts it to a normalized document (clean title and URL, ISO 8601 UTC publication date) in a processed index. Each document ID is the SHA-256 hash of the article URL, so running the DAG again never creates duplicates.
 
 ## Tech stack
 
@@ -56,7 +56,32 @@ Elasticsearch (raw)                                                 Elasticsearc
                                                           companies, map, pipeline monitoring)
 ```
 
-Original source data and processed documents will be stored in separate indexes (Stage 2).
+### Current pipeline
+
+```text
+ensure_indexes → extract_news → load_raw → transform_news → load_processed
+```
+
+| Task | What it does |
+|---|---|
+| `ensure_indexes` | Creates the versioned indexes and their aliases if they are missing |
+| `extract_news` | Downloads the RSS feed and keeps every field of each item unmodified |
+| `load_raw` | Writes to the raw index with `op_type=create`: the **first** version of an article is kept, articles already stored are skipped |
+| `transform_news` | Builds processed documents: trimmed title and URL, publication date in ISO 8601 UTC |
+| `load_processed` | Writes to the processed index, overwriting with the **latest** version of the article |
+
+The raw data is saved before processing, so it can be reprocessed if a later step fails.
+
+### Elasticsearch indexes
+
+The pipeline never writes to an index directly. It writes to an **alias** that points to a versioned index. A future mapping change only needs a new `_v2` index and an atomic alias switch; the code does not change.
+
+| Alias | Index | Content |
+|---|---|---|
+| `financial_news_raw` | `financial_news_raw_v1` | Original payload as received (stored, not indexed), plus `article_id`, `source` and `ingested_at` |
+| `financial_news` | `financial_news_v1` | Normalized documents with an explicit `strict` mapping: `date` fields for time queries, `keyword` fields for exact filters and aggregations |
+
+The mappings are in [`src/financial_news/storage/mappings/`](src/financial_news/storage/mappings/). Documents indexed before the raw/processed split were moved to `financial_news_v1` with [`scripts/migrations/001_financial_news_to_v1.py`](scripts/migrations/001_financial_news_to_v1.py); their `ingested_at` is `null` because the original ingestion time was not recorded.
 
 ## Repository structure
 
@@ -68,7 +93,12 @@ Original source data and processed documents will be stored in separate indexes 
 │   └── financial_news/                # Reusable pipeline package, mounted into Airflow containers
 │       ├── ingestion/rss_extractor.py
 │       ├── processing/normalization.py
-│       └── storage/document_loader.py
+│       └── storage/
+│           ├── document_loader.py     # Raw and processed bulk writers
+│           ├── index_manager.py       # Index creation and alias switching
+│           └── mappings/              # Explicit Elasticsearch mappings (JSON)
+├── scripts/
+│   └── migrations/                    # One-off data migrations
 ├── Dockerfile                         # Airflow image with the Elasticsearch client
 ├── docker-compose.yaml                # Airflow, PostgreSQL, Redis, Elasticsearch
 └── .env.example                       # Environment variable template
@@ -123,11 +153,21 @@ docker compose exec airflow-scheduler airflow dags trigger financial_news_pipeli
 docker compose exec airflow-scheduler airflow dags list-runs financial_news_pipeline
 ```
 
+The DAG can also be triggered from the Airflow UI with the **Trigger** button. The first run creates the indexes and aliases.
+
 ### 4. Check the indexed articles
 
 ```bash
-curl -s "http://localhost:9200/financial_news/_count?pretty"
-curl -s "http://localhost:9200/financial_news/_search?size=5&pretty"
+# indexes, aliases and document counts
+curl -s "http://localhost:9200/_cat/indices/financial_news*?v&h=index,docs.count"
+curl -s "http://localhost:9200/_cat/aliases/financial_news*?v&h=alias,index"
+
+# latest processed articles, newest first
+curl -s "http://localhost:9200/financial_news/_search?size=5&pretty" \
+  -H 'Content-Type: application/json' -d '{"sort":[{"published_at":"desc"}]}'
+
+# one raw document with its original payload
+curl -s "http://localhost:9200/financial_news_raw/_search?size=1&pretty"
 ```
 
 ## Notes
