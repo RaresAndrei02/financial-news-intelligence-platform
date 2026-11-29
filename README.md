@@ -63,8 +63,7 @@ Original source data and processed documents will be stored in separate indexes 
 ```text
 .
 ├── dags/
-│   ├── financial_news_pipeline.py     # Main pipeline DAG
-│   └── hello_world.py                 # Original demo DAG (kept temporarily for reference)
+│   └── financial_news_pipeline.py     # Main pipeline DAG
 ├── src/
 │   └── financial_news/                # Reusable pipeline package, mounted into Airflow containers
 │       ├── ingestion/rss_extractor.py
