@@ -1,0 +1,38 @@
+# News sources collected by the financial_news_pipeline DAG.
+#
+# Every source needs: id, name, type, url, category.
+# Optional per-source overrides: enabled, max_items, timeout_seconds.
+# Set `enabled: false` to pause a source without deleting it.
+#
+# Only public RSS feeds are used: the pipeline stores the feed fields
+# (title, description, link, date) and never downloads full articles.
+
+defaults:
+  enabled: true
+  max_items: 20          # newest items taken from each feed per run
+  timeout_seconds: 20    # HTTP timeout per feed
+
+sources:
+  - id: bbc_business
+    name: BBC Business
+    type: rss
+    url: https://feeds.bbci.co.uk/news/business/rss.xml
+    category: business
+
+  - id: nyt_business
+    name: NYT Business
+    type: rss
+    url: https://rss.nytimes.com/services/xml/rss/nyt/Business.xml
+    category: business
+
+  - id: cnbc_finance
+    name: CNBC Finance
+    type: rss
+    url: https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664
+    category: finance
+
+  - id: ecb_press
+    name: European Central Bank
+    type: rss
+    url: https://www.ecb.europa.eu/rss/press.html
+    category: central_bank
