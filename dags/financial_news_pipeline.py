@@ -29,9 +29,10 @@ def get_elasticsearch_client():
 
 @dag(
     dag_id="financial_news_pipeline",
-    schedule=None,
+    schedule="@hourly",
     start_date=datetime(2026, 11, 13),
     catchup=False,
+    max_active_runs=1,
     tags=["financial-news", "pipeline"],
 )
 def financial_news_pipeline():
