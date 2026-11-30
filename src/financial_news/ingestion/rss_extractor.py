@@ -9,6 +9,9 @@ logger = logging.getLogger(__name__)
 
 BBC_BUSINESS_RSS_URL = "https://feeds.bbci.co.uk/news/business/rss.xml"
 
+# Some feeds reject Python's default "Python-urllib/x.y" user agent.
+USER_AGENT = "FinancialNewsPipeline/1.0 (RSS reader)"
+
 
 def _namespace_prefixes(xml_data: bytes) -> dict[str, str]:
     """Map namespace URIs declared in the feed to their prefixes (e.g. 'media')."""
@@ -60,7 +63,8 @@ def extract_rss_items(
     (title, link, description, guid, pubDate, media:thumbnail, ...).
     No cleaning is applied here.
     """
-    with urllib.request.urlopen(url, timeout=timeout) as response:
+    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
         xml_data = response.read()
 
     prefixes = _namespace_prefixes(xml_data)
