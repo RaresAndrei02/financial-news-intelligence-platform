@@ -7,8 +7,6 @@ import xml.etree.ElementTree as ET
 
 logger = logging.getLogger(__name__)
 
-BBC_BUSINESS_RSS_URL = "https://feeds.bbci.co.uk/news/business/rss.xml"
-
 # Some feeds reject Python's default "Python-urllib/x.y" user agent.
 USER_AGENT = "FinancialNewsPipeline/1.0 (RSS reader)"
 
@@ -52,11 +50,7 @@ def _item_to_payload(item: ET.Element, prefixes: dict[str, str]) -> dict:
     return payload
 
 
-def extract_rss_items(
-    url: str = BBC_BUSINESS_RSS_URL,
-    limit: int = 5,
-    timeout: int = 20,
-) -> list[dict]:
+def extract_rss_items(url: str, limit: int = 20, timeout: int = 20) -> list[dict]:
     """Download an RSS feed and return the first `limit` items as raw payloads.
 
     Each payload holds every field of the <item> exactly as published
