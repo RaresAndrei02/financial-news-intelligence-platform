@@ -34,6 +34,14 @@ def parse_rss_date(value: str | None) -> str | None:
     return parsed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def clean_optional_text(value: str | None) -> str | None:
+    """Strip surrounding whitespace; return None for a missing or empty text."""
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
+
+
 def to_processed_document(
     item: dict,
     source: dict,
@@ -42,16 +50,17 @@ def to_processed_document(
 ) -> dict:
     """Build a document in the processed schema (financial_news_v1).
 
-    `item` has the extractor's fields: title, link, pub_date.
+    `item` has the extractor's fields: title, link, pub_date and,
+    optionally, description.
     `source` has name and category of the source feed.
-    Fields filled by later stages (description, language, category,
-    entities, keywords) are left empty.
+    Fields filled by later stages (language, category, entities,
+    keywords) are left empty.
     """
     url = item["link"].strip()
     return {
         "article_id": generate_document_id(url),
         "title": item["title"].strip(),
-        "description": None,
+        "description": clean_optional_text(item.get("description")),
         "content": None,
         "url": url,
         "source": {

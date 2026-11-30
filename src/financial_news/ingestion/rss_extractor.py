@@ -70,9 +70,10 @@ def extract_rss_items(url: str, limit: int = 20, timeout: int = 20) -> list[dict
 
 
 def rss_payload_to_item(payload: dict) -> dict:
-    """Pick the fields used by processing (title, link, pub_date) from a payload."""
+    """Pick the fields used by processing (title, link, pub_date, description)."""
     return {
         "title": payload.get("title"),
         "link": payload.get("link"),
         "pub_date": payload.get("pubDate"),
+        "description": payload.get("description"),
     }
